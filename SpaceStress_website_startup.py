@@ -14,7 +14,9 @@ shutil.copy2(html, project / html.name)
 wrapper = 'from pathlib import Path\nfrom fastapi.responses import FileResponse\nfrom app import app\nfrom predict import score\n\nROOT = Path(__file__).resolve().parent\n\n@app.get("/website")\ndef website():\n    return FileResponse(ROOT / "SpaceStress_AI_v2.html", media_type="text/html")\n\n@app.get("/api/health")\ndef health():\n    return {"status": "ready" if (ROOT / "results/pilot_model.joblib").is_file() else "missing model"}\n\n@app.post("/api/demo")\ndef demo():\n    dataset = next((ROOT / "data").glob("GLDS-37*.csv"))\n    results = score(dataset, "OSD-37-compatible")\n    return {"status": "success", "total_samples": len(results), "predictions": results.to_dict(orient="records")}\n'
 (project / 'website_app.py').write_text(wrapper)
 (backup / 'website_app.py').write_text(wrapper)
-if 'website_server' in globals() and website_server.poll() is None:
+website_server = globals().get('website_server')
+
+if website_server is not None and website_server.poll() is None:
     website_server.terminate()
     website_server.wait(timeout=10)
 website_server = subprocess.Popen([sys.executable, '-m', 'uvicorn', 'website_app:app', '--host', '127.0.0.1', '--port', '8001'], cwd=str(project))
